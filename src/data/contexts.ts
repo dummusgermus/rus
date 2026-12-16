@@ -1,0 +1,291 @@
+import type { CaseContext } from '../types'
+
+/** Mixed context prompts — hints must not name the case. */
+export const CASE_CONTEXTS: CaseContext[] = [
+  // Genitive
+  {
+    id: 'g1',
+    prompt: 'У меня нет ___ .',
+    hint: 'Verneinung von „haben / vorhanden sein“',
+    correctCase: 'genitive',
+    explanation: '„нет“ verlangt den Genitiv („nicht vorhanden“).',
+  },
+  {
+    id: 'g2',
+    prompt: 'Я иду из ___ .',
+    hint: 'Bewegung heraus / Herkunft',
+    correctCase: 'genitive',
+    explanation: 'Die Präposition „из“ (aus) steht mit dem Genitiv.',
+  },
+  {
+    id: 'g3',
+    prompt: 'Это книга ___ .',
+    hint: 'Besitz / Zugehörigkeit („wessen?‘)',
+    correctCase: 'genitive',
+    explanation: 'Zugehörigkeit („wessen Buch?“) steht im Genitiv.',
+  },
+  {
+    id: 'g4',
+    prompt: 'Он работает около ___ .',
+    hint: 'räumliche Nähe',
+    correctCase: 'genitive',
+    explanation: '„около“ (in der Nähe von) verlangt den Genitiv.',
+  },
+  {
+    id: 'g5',
+    prompt: 'После ___ мы пойдём домой.',
+    hint: 'zeitlich „nach …“',
+    correctCase: 'genitive',
+    explanation: '„после“ (nach) steht mit dem Genitiv.',
+  },
+  {
+    id: 'g6',
+    prompt: 'Сколько стоит килограмм ___ ?',
+    hint: 'Mengenangabe',
+    correctCase: 'genitive',
+    explanation: 'Nach Mengenangaben (килограмм …) folgt der Genitiv.',
+  },
+  {
+    id: 'g7',
+    prompt: 'Я боюсь ___ .',
+    hint: 'Verb des Fürchtens',
+    correctCase: 'genitive',
+    explanation: '„бояться“ (sich fürchten) verlangt den Genitiv.',
+  },
+  {
+    id: 'g8',
+    prompt: 'Без ___ нельзя начать.',
+    hint: '„ohne …“',
+    correctCase: 'genitive',
+    explanation: '„без“ (ohne) steht immer mit dem Genitiv.',
+  },
+
+  // Dative
+  {
+    id: 'd1',
+    prompt: 'Я даю подарок ___ .',
+    hint: 'Empfänger / indirektes Objekt',
+    correctCase: 'dative',
+    explanation: 'Der Empfänger einer Gabe steht im Dativ.',
+  },
+  {
+    id: 'd2',
+    prompt: 'Он идёт к ___ .',
+    hint: 'Richtung zu einer Person / Sache',
+    correctCase: 'dative',
+    explanation: '„к“ (zu jemandem/etwas hin) verlangt den Dativ.',
+  },
+  {
+    id: 'd3',
+    prompt: 'Мне нравится эта книга. — Hier: ___ нравится …',
+    hint: 'Wem gefällt etwas?',
+    correctCase: 'dative',
+    explanation: 'Bei „нравиться“ steht die Person, der etwas gefällt, im Dativ.',
+  },
+  {
+    id: 'd4',
+    prompt: 'По ___ можно дойти до парка.',
+    hint: '„entlang / gemäß“',
+    correctCase: 'dative',
+    explanation: '„по“ im Sinne von „entlang / gemäß“ steht oft mit dem Dativ.',
+  },
+  {
+    id: 'd5',
+    prompt: 'Скажи ___ правду.',
+    hint: 'Adressat beim Sagen',
+    correctCase: 'dative',
+    explanation: 'Der Adressat bei „сказать“ steht im Dativ.',
+  },
+  {
+    id: 'd6',
+    prompt: 'Ему холодно. — Die Person ist im ___ .',
+    hint: 'Zustandsaussage („mir ist …“)',
+    correctCase: 'dative',
+    explanation: 'Zustandsaussagen wie „ему холодно“ brauchen den Dativ.',
+  },
+
+  // Accusative
+  {
+    id: 'a1',
+    prompt: 'Я читаю ___ .',
+    hint: 'direktes Objekt',
+    correctCase: 'accusative',
+    explanation: 'Das direkte Objekt eines transitiven Verbs steht im Akkusativ.',
+  },
+  {
+    id: 'a2',
+    prompt: 'Мы идём в ___ .',
+    hint: 'wohin? (Richtung)',
+    correctCase: 'accusative',
+    explanation: '„в“ mit Richtung („wohin?“) verlangt den Akkusativ.',
+  },
+  {
+    id: 'a3',
+    prompt: 'Она смотрит на ___ .',
+    hint: 'Blickziel / wohin schauen?',
+    correctCase: 'accusative',
+    explanation: '„на“ mit Richtung / Blickziel steht im Akkusativ.',
+  },
+  {
+    id: 'a4',
+    prompt: 'Через ___ лежит мост.',
+    hint: '„durch / über … hinweg“',
+    correctCase: 'accusative',
+    explanation: '„через“ (durch / über … hinweg) verlangt den Akkusativ.',
+  },
+  {
+    id: 'a5',
+    prompt: 'Я купил ___ вчера.',
+    hint: 'Was wird gekauft?',
+    correctCase: 'accusative',
+    explanation: 'Was gekauft wird, ist das direkte Objekt im Akkusativ.',
+  },
+  {
+    id: 'a6',
+    prompt: 'За ___ нужно заплатить.',
+    hint: '„für etwas bezahlen“',
+    correctCase: 'accusative',
+    explanation: '„за“ im Sinne von „für (etwas bezahlen)“ steht mit dem Akkusativ.',
+  },
+
+  // Instrumental
+  {
+    id: 'i1',
+    prompt: 'Я пишу ручкой. — „ручкой“ ist ___ .',
+    hint: 'Werkzeug („womit?‘)',
+    correctCase: 'instrumental',
+    explanation: 'Das Werkzeug („womit?“) steht im Instrumental.',
+  },
+  {
+    id: 'i2',
+    prompt: 'Он работает с ___ .',
+    hint: 'Begleitung („mit …“)',
+    correctCase: 'instrumental',
+    explanation: '„с“ (mit) verlangt den Instrumental.',
+  },
+  {
+    id: 'i3',
+    prompt: 'Она стала ___ .',
+    hint: '„werden zu …“',
+    correctCase: 'instrumental',
+    explanation: 'Nach „стать“ (werden zu) steht der Beruf/Zustand im Instrumental.',
+  },
+  {
+    id: 'i4',
+    prompt: 'Мы интересуемся ___ .',
+    hint: 'sich interessieren für',
+    correctCase: 'instrumental',
+    explanation: '„интересоваться“ verlangt den Instrumental.',
+  },
+  {
+    id: 'i5',
+    prompt: 'Над ___ летают птицы.',
+    hint: 'Lage „über …“',
+    correctCase: 'instrumental',
+    explanation: '„над“ (über) steht mit dem Instrumental.',
+  },
+  {
+    id: 'i6',
+    prompt: 'Под ___ лежит ковёр.',
+    hint: 'Lage „unter …“ (wo?)',
+    correctCase: 'instrumental',
+    explanation: '„под“ bei Lage („wo?“) verlangt den Instrumental.',
+  },
+
+  // Prepositional
+  {
+    id: 'p1',
+    prompt: 'Я живу в ___ .',
+    hint: 'wo? (Ort)',
+    correctCase: 'prepositional',
+    explanation: '„в“ bei Ort („wo?“) verlangt den Präpositiv.',
+  },
+  {
+    id: 'p2',
+    prompt: 'Книга лежит на ___ .',
+    hint: 'wo? (Lage auf etwas)',
+    correctCase: 'prepositional',
+    explanation: '„на“ bei Ort („wo?“) steht mit dem Präpositiv.',
+  },
+  {
+    id: 'p3',
+    prompt: 'Мы говорим о ___ .',
+    hint: 'Thema („über / von“)',
+    correctCase: 'prepositional',
+    explanation: '„о“ (über / von) verlangt den Präpositiv.',
+  },
+  {
+    id: 'p4',
+    prompt: 'В ___ году я учил русский.',
+    hint: 'Jahresangabe',
+    correctCase: 'prepositional',
+    explanation: 'Jahresangaben mit „в … году“ stehen im Präpositiv.',
+  },
+  {
+    id: 'p5',
+    prompt: 'Он думает об ___ .',
+    hint: 'nachdenken über',
+    correctCase: 'prepositional',
+    explanation: '„думать о“ (nachdenken über) verlangt den Präpositiv.',
+  },
+  {
+    id: 'p6',
+    prompt: 'При ___ нельзя курить.',
+    hint: '„bei / in Anwesenheit von“',
+    correctCase: 'prepositional',
+    explanation: '„при“ (bei / in Anwesenheit von) steht mit dem Präpositiv.',
+  },
+
+  // Nominative
+  {
+    id: 'n1',
+    prompt: 'Это ___ .',
+    hint: 'Benennung / „das ist …“',
+    correctCase: 'nominative',
+    explanation: 'Nach „это“ steht die Benennung im Nominativ.',
+  },
+  {
+    id: 'n2',
+    prompt: '___ стоит на столе.',
+    hint: 'Wer oder was macht etwas? (Subjekt)',
+    correctCase: 'nominative',
+    explanation: 'Das Subjekt eines Satzes steht im Nominativ.',
+  },
+  {
+    id: 'n3',
+    prompt: 'Мой друг — ___ .',
+    hint: 'Gleichsetzung / Beruf',
+    correctCase: 'nominative',
+    explanation: 'Prädikatsnomina nach „быть“/Gedankenstrich stehen oft im Nominativ.',
+  },
+
+  // Tricky contrasts
+  {
+    id: 'x1',
+    prompt: 'Я иду в школу. — „школу“ ist ___ .',
+    hint: 'wohin?',
+    correctCase: 'accusative',
+    explanation: 'Richtung mit „в“ → Akkusativ (в школу).',
+  },
+  {
+    id: 'x2',
+    prompt: 'Я учусь в школе. — „школе“ ist ___ .',
+    hint: 'wo?',
+    correctCase: 'prepositional',
+    explanation: 'Ort mit „в“ → Präpositiv (в школе).',
+  },
+  {
+    id: 'x3',
+    prompt: 'Книга на столе. — „столе“ ist ___ .',
+    hint: 'wo?',
+    correctCase: 'prepositional',
+    explanation: 'Lage mit „на“ → Präpositiv.',
+  },
+  {
+    id: 'x4',
+    prompt: 'Положи книгу на стол. — „стол“ ist ___ .',
+    hint: 'wohin?',
+    correctCase: 'accusative',
+    explanation: 'Richtung mit „на“ → Akkusativ.',
+  },
+]
