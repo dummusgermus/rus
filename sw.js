@@ -1,6 +1,6 @@
 /* РУС — cache hashed Vite assets (lexicon chunks) across reloads.
    New deploys use new filenames, so updates still load once then stay cached. */
-const CACHE = 'rus-assets-v1'
+const CACHE = 'rus-assets-v2'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting())
