@@ -8,9 +8,14 @@ export function Layout() {
     <div className="app-shell">
       <header className="topbar">
         <NavLink to="/" end className="brand">
-          <span className="brand__mark" aria-hidden>
-            Р
-          </span>
+          <img
+            className="brand__mark"
+            src={theme === 'dark' ? '/bar_dark.png' : '/bar.png'}
+            alt=""
+            width={38}
+            height={38}
+            decoding="async"
+          />
           <span className="brand__text">
             <strong>РУС</strong>
           </span>

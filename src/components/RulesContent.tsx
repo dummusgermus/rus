@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react'
+import { useRef, useState, type MouseEvent } from 'react'
 import { CASES } from '../data/cases'
 import {
   ADJ_HARD_PL,
@@ -12,6 +12,7 @@ import {
   RULE_TOC,
   type NounCheatRow,
 } from '../data/rules'
+import { useTableScrollPassThrough } from '../hooks/useTableScrollPassThrough'
 import type { CaseId, NumberId } from '../types'
 
 interface Props {
@@ -30,6 +31,8 @@ function caseNameFull(id: CaseId): string {
 export function RulesContent({ idPrefix = '', onNavigateSection }: Props) {
   const [nounNumber, setNounNumber] = useState<NumberId>('singular')
   const [adjNumber, setAdjNumber] = useState<NumberId>('singular')
+  const rootRef = useRef<HTMLDivElement>(null)
+  useTableScrollPassThrough(rootRef, [nounNumber, adjNumber, idPrefix])
 
   function sectionDomId(id: string) {
     return `${idPrefix}${id}`
@@ -44,7 +47,7 @@ export function RulesContent({ idPrefix = '', onNavigateSection }: Props) {
   const nounRows = nounNumber === 'singular' ? NOUN_SG : NOUN_PL
 
   return (
-    <>
+    <div className="rules-content" ref={rootRef}>
       <nav className="rules-toc" aria-label="Abschnitte">
         {RULE_TOC.map((s) => (
           <a
@@ -309,7 +312,7 @@ export function RulesContent({ idPrefix = '', onNavigateSection }: Props) {
           </ul>
         </section>
       </div>
-    </>
+    </div>
   )
 }
 
