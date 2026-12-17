@@ -6,33 +6,55 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { DEFAULT_COMBOS, DEFAULT_CASES } from '../data/cases'
+import { DEFAULT_CASES, DEFAULT_COMBOS } from '../data/cases'
 import type { Settings } from '../types'
 
-const STORAGE_KEY = 'rus-grammar-settings-v2'
+const STORAGE_KEY = 'rus-grammar-settings-v3'
+
+const DEFAULTS: Settings = {
+  enabledCombos: DEFAULT_COMBOS,
+  enabledCases: DEFAULT_CASES,
+  questionLimit: 10,
+  showTips: false,
+  answerMode: 'fullForm',
+  freqPool: 'top3000',
+}
 
 function loadSettings(): Settings {
-  const defaults: Settings = {
-    enabledCombos: DEFAULT_COMBOS,
-    enabledCases: DEFAULT_CASES,
-    questionLimit: 10,
-    showTips: false,
-  }
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return defaults
+    const raw =
+      localStorage.getItem(STORAGE_KEY) ??
+      localStorage.getItem('rus-grammar-settings-v2')
+    if (!raw) return { ...DEFAULTS }
     const parsed = JSON.parse(raw) as Partial<Settings>
     return {
-      enabledCombos: parsed.enabledCombos?.length ? parsed.enabledCombos : defaults.enabledCombos,
-      enabledCases: parsed.enabledCases?.length ? parsed.enabledCases : defaults.enabledCases,
+      enabledCombos: parsed.enabledCombos?.length
+        ? parsed.enabledCombos
+        : DEFAULTS.enabledCombos,
+      enabledCases: parsed.enabledCases?.length
+        ? parsed.enabledCases
+        : DEFAULTS.enabledCases,
       questionLimit:
         parsed.questionLimit === null || typeof parsed.questionLimit === 'number'
           ? parsed.questionLimit
-          : defaults.questionLimit,
+          : DEFAULTS.questionLimit,
       showTips: Boolean(parsed.showTips),
+      answerMode:
+        parsed.answerMode === 'ending' ||
+        parsed.answerMode === 'fullForm' ||
+        parsed.answerMode === 'fullFormType'
+          ? parsed.answerMode
+          : DEFAULTS.answerMode,
+      freqPool:
+        parsed.freqPool === 'top1000' ||
+        parsed.freqPool === 'top3000' ||
+        parsed.freqPool === 'top10000' ||
+        parsed.freqPool === 'all'
+          ? parsed.freqPool
+          : DEFAULTS.freqPool,
     }
   } catch {
-    return defaults
+    return { ...DEFAULTS }
   }
 }
 

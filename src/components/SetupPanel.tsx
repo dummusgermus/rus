@@ -1,36 +1,67 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ALL_COMBOS, CASES, NUMBERS, comboKey } from '../data/cases'
-import type { CaseId, CaseSelection, NumberId, SessionConfig, Settings } from '../types'
+import type {
+  AnswerMode,
+  CaseId,
+  CaseSelection,
+  FreqPoolId,
+  NumberId,
+  SessionConfig,
+  Settings,
+} from '../types'
 
 const LIMIT_OPTIONS = [5, 10, 20, 30] as const
 
 interface Props {
   title: string
-  mode: 'endings' | 'cases'
+  mode: 'endings' | 'cases' | 'verbs' | 'pronouns'
   tipDescription?: string
+  /** Show dictionary form / frequency options (declension drills) */
+  showLexiconOptions?: boolean
+  /** Allow "Nur Endung" answer mode (default true for ending drills) */
+  allowEndingMode?: boolean
   initial: Settings
   onStart: (config: SessionConfig) => void
   onCancel: () => void
+  children?: ReactNode
 }
 
 export function SetupPanel({
   title,
   mode,
   tipDescription,
+  showLexiconOptions = false,
+  allowEndingMode = true,
   initial,
   onStart,
   onCancel,
+  children,
 }: Props) {
   const [combos, setCombos] = useState<CaseSelection[]>(initial.enabledCombos)
   const [cases, setCases] = useState<CaseId[]>(initial.enabledCases)
   const [limit, setLimit] = useState<number | null>(initial.questionLimit)
   const [showTips, setShowTips] = useState(initial.showTips)
+  const [answerMode, setAnswerMode] = useState<AnswerMode>(initial.answerMode)
+  const [freqPool, setFreqPool] = useState<FreqPoolId>(initial.freqPool)
+  const [counts, setCounts] = useState({ nouns: 0, adjectives: 0, verbs: 0 })
+
+  useEffect(() => {
+    if (!showLexiconOptions) return
+    let cancelled = false
+    void import('../data/lexicon/load').then((m) => {
+      if (!cancelled) setCounts(m.lexiconCounts(freqPool))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [showLexiconOptions, freqPool])
 
   const comboCount = combos.length
   const caseCount = cases.length
 
   const canStart = useMemo(() => {
     if (mode === 'endings') return comboCount >= 1
+    if (mode === 'verbs' || mode === 'pronouns') return true
     return caseCount >= 2
   }, [mode, comboCount, caseCount])
 
@@ -68,6 +99,8 @@ export function SetupPanel({
       enabledCases: cases,
       questionLimit: limit,
       showTips,
+      answerMode,
+      freqPool,
     })
   }
 
@@ -78,7 +111,7 @@ export function SetupPanel({
         <h1>{title}</h1>
       </header>
 
-      {mode === 'endings' ? (
+      {mode === 'endings' && (
         <section className="setup-block">
           <div className="setup-block__head">
             <h2>Fälle</h2>
@@ -113,7 +146,9 @@ export function SetupPanel({
             ))}
           </div>
         </section>
-      ) : (
+      )}
+
+      {mode === 'cases' && (
         <section className="setup-block">
           <div className="setup-block__head">
             <h2>Fälle</h2>
@@ -142,6 +177,77 @@ export function SetupPanel({
           </div>
         </section>
       )}
+
+      {showLexiconOptions && (
+        <>
+          <section className="setup-block">
+            <h2>Antwortmodus</h2>
+            <div className="chip-row">
+              <button
+                type="button"
+                className={`chip-btn ${answerMode === 'fullForm' ? 'is-on' : ''}`}
+                onClick={() => setAnswerMode('fullForm')}
+              >
+                Wortform wählen
+              </button>
+              <button
+                type="button"
+                className={`chip-btn ${answerMode === 'fullFormType' ? 'is-on' : ''}`}
+                onClick={() => setAnswerMode('fullFormType')}
+              >
+                Wortform tippen
+              </button>
+              {mode === 'endings' && allowEndingMode && (
+                <button
+                  type="button"
+                  className={`chip-btn ${answerMode === 'ending' ? 'is-on' : ''}`}
+                  onClick={() => setAnswerMode('ending')}
+                >
+                  Nur Endung
+                </button>
+              )}
+            </div>
+            <p className="muted small" style={{ marginTop: '0.55rem' }}>
+              {mode === 'endings'
+                ? answerMode === 'ending'
+                  ? 'Endungsmodus nutzt den kleinen Regel-Pool.'
+                  : 'Wörterbuchformen aus OpenRussian.'
+                : 'Wörterbuch- / Tabellenformen.'}
+            </p>
+          </section>
+
+          {mode !== 'pronouns' && (
+            <section className="setup-block">
+              <h2>Wortschatz</h2>
+              <div className="chip-row">
+                {(
+                  [
+                    ['top1000', 'Top 1.000'],
+                    ['top3000', 'Top 3.000'],
+                    ['top10000', 'Top 10.000'],
+                    ['all', 'Alles'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`chip-btn ${freqPool === id ? 'is-on' : ''}`}
+                    onClick={() => setFreqPool(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className="muted small" style={{ marginTop: '0.55rem' }}>
+                Verfügbar: {counts.nouns} Substantive · {counts.adjectives} Adjektive ·{' '}
+                {counts.verbs} Verben
+              </p>
+            </section>
+          )}
+        </>
+      )}
+
+      {children}
 
       <section className="setup-block">
         <h2>Fragen</h2>

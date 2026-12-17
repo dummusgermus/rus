@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { DrillContinueBar } from '../components/DrillContinueBar'
 import { RulesPeek } from '../components/RulesPeek'
 import { SetupPanel } from '../components/SetupPanel'
 import { CASES } from '../data/cases'
+import { useAutoAdvance } from '../hooks/useAutoAdvance'
 import { useSettings } from '../hooks/useSettings'
 import type { CaseId, SessionConfig } from '../types'
 import {
@@ -43,10 +45,7 @@ export function CaseDrill({ mode, title, subtitle }: Props) {
   function start(cfg: SessionConfig) {
     saveSettings({
       ...settings,
-      enabledCombos: cfg.enabledCombos,
-      enabledCases: cfg.enabledCases,
-      questionLimit: cfg.questionLimit,
-      showTips: cfg.showTips,
+      ...cfg,
     })
     setConfig(cfg)
     setScore({ correct: 0, total: 0 })
@@ -70,6 +69,11 @@ export function CaseDrill({ mode, title, subtitle }: Props) {
     loadNext(config)
   }
 
+  useAutoAdvance(
+    phase === 'play' && selected !== null && question !== null && selected === question.correctCase,
+    goNext,
+  )
+
   if (phase === 'setup') {
     return (
       <>
@@ -85,7 +89,6 @@ export function CaseDrill({ mode, title, subtitle }: Props) {
           onStart={start}
           onCancel={() => navigate('/')}
         />
-        <RulesPeek />
       </>
     )
   }
@@ -154,7 +157,24 @@ export function CaseDrill({ mode, title, subtitle }: Props) {
         </header>
 
         <div className="prompt-panel prompt-panel--context">
-          <p className="prompt-panel__label">{question.prompt}</p>
+          {answered ? (
+            <p
+              className={`prompt-panel__solution ${isCorrect ? 'is-ok' : 'is-bad'}`}
+            >
+              <small>{isCorrect ? 'Richtig' : 'Richtige Lösung'}</small>
+              <span>
+                {CASES.find((c) => c.id === question.correctCase)?.nameDe}
+                {question.example ? (
+                  <>
+                    {' '}
+                    · <span lang="ru">{question.example}</span>
+                  </>
+                ) : null}
+              </span>
+            </p>
+          ) : (
+            <p className="prompt-panel__label">{question.prompt}</p>
+          )}
 
           {question.kind === 'preposition' && (
             <div className="prompt-panel__tags">
@@ -209,26 +229,16 @@ export function CaseDrill({ mode, title, subtitle }: Props) {
             )
           })}
         </div>
-
-        {answered && (
-          <div className={`feedback ${isCorrect ? 'is-ok' : 'is-bad'}`}>
-            <p>
-              {question.explanation}
-              {question.example && (
-                <>
-                  {' '}
-                  Beispiel: <strong lang="ru">{question.example}</strong>
-                </>
-              )}
-            </p>
-            <button type="button" className="btn btn--primary" onClick={goNext}>
-              {config.questionLimit !== null && score.total >= config.questionLimit
-                ? 'Ergebnis'
-                : 'Weiter'}
-            </button>
-          </div>
-        )}
       </div>
+      <DrillContinueBar
+        visible={answered && !isCorrect}
+        label={
+          config.questionLimit !== null && score.total >= config.questionLimit
+            ? 'Ergebnis'
+            : 'Weiter'
+        }
+        onContinue={goNext}
+      />
       <RulesPeek />
     </>
   )

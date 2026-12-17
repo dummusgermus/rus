@@ -1,0 +1,1093 @@
+RUSSISCH-GRAMMATIKTRAINER – ERWEITERUNGSPLAN UND TECHNISCHE ÜBERGABE
+=================================================================
+Stand: 2026-12-17
+Zielgruppe: implementierendes LLM / Coding-Agent
+Grundlage: APP_OVERVIEW.txt (Stand 2026-12-17) sowie strategische
+Besprechung mit dem Projektinhaber.
+Status: Phasen 0–6 umgesetzt (Stand 2026-12-17).
+  Erledigt: Lexikon-Import, Full-Form, Verben, Pronomen, Wortgruppen
+  (Adj+Nomen & Possessiv+Adj+Nomen), Rektion, Aspekt, Bewegungsverben,
+  lokaler Lernfortschritt/Schwächen, Tests/Build, Attribution.
+  Bewusst nicht gebaut: Imperativ-Drill, Zahlwörter, Partizipien,
+  mehrstufiges freies Satztraining, Cloud-Sync.
+
+=================================================================
+0. ARBEITSAUFTRAG AN DAS IMPLEMENTIERENDE LLM
+=================================================================
+
+Erweitere die existierende private React-Anwendung für russische Grammatik
+schrittweise zu einem modularen, konfigurierbaren Grammatiktrainer.
+
+Das Projekt ist KEIN kommerzieller Sprachkurs. Es ist ein persönliches
+Werkzeug, mit dem der Benutzer gezielt grammatische Muster üben möchte.
+Er möchte keine umfangreichen Lektionen, Marketingseiten, Einführungstexte,
+Spielmechaniken oder Benutzerverwaltung. Der Mehrwert soll aus korrekten
+Aufgaben, sinnvollen Filtern, einem großen relevanten Wortpool und kurzen
+Feedbacks entstehen.
+
+Arbeitsweise:
+- Lies zuerst den tatsächlichen Repository-Inhalt, APP_OVERVIEW.txt, vorhandene
+  AGENTS.md/README-Dateien, package.json und die relevanten Module.
+- Überprüfe, welche hier beschriebenen Funktionen inzwischen bereits
+  existieren. Diese Datei ist kein Ersatz für die Bestandsaufnahme.
+- Arbeite inkrementell in vertikalen, lauffähigen Teilabschnitten. Bestehende
+  Übungen sollen nach jeder Phase weiter funktionieren.
+- Behalte Design, Farbsystem, Komponenten und Interaktionsstil der App bei.
+  Keine komplette visuelle Neugestaltung ohne konkreten Anlass.
+- Vermeide eine Komplettmigration, einen neuen Framework-Stack oder ein
+  vorsorglich überkompliziertes Plugin-System.
+- Behalte die bestehende deutsche UI und russische Sprachinhalte.
+- Prüfe externe Daten und deren Nutzungsbedingungen tatsächlich, bevor sie
+  ausgeliefert werden. Vorgeschlagene Datenquellen sind keine Bestätigung,
+  dass sie alle benötigten Felder, Formen und Rechte enthalten.
+- Kennzeichne offene Entscheidungen und Annahmen im Arbeitsbericht. Triff
+  pragmatische, minimalinvasive Entscheidungen, statt jede Kleinigkeit
+  zurückzufragen.
+- Schreibe Tests für sprachlich kritische Generatoren und Datenimporte.
+  Führe die vorhandenen Checks und den Produktionsbuild aus.
+- Implementiere in der unten definierten Reihenfolge; spätere Module dürfen
+  vorbereitet, aber nicht als leere Menüpunkte veröffentlicht werden.
+
+Prioritäten:
+P0 = Datenkorrektheit, Rückwärtskompatibilität, Datenimport und erste
+     praktische Erweiterungen.
+P1 = hochwertige, direkt nützliche neue Trainingsformen.
+P2 = weiterführende Grammatik; erst nach funktionierender Basis.
+P3 = optionale Komfortfunktionen.
+
+=================================================================
+1. IST-ZUSTAND (AUS DER VORLIEGENDEN APP-ZUSAMMENFASSUNG)
+=================================================================
+
+Projekt: grammar-app/
+Stack: Vite, React, TypeScript, React Router.
+Deployment: GitHub Pages, npm run deploy, gh-pages, eigenes CNAME
+rus.erikmueller.io. BrowserRouter mit kopierter dist/404.html als SPA-Fallback.
+
+Vorhandene Routen:
+  /              Home
+  /nouns         Substantiv-Endungen
+  /adjectives    Adjektiv-Endungen
+  /cases         Fall finden
+  /prepositions  Präpositionen und Kasus
+  /rules         kompakter Spickzettel
+
+Ablauf:
+  Übung wählen -> Setup -> Runde -> Ergebnis -> Wiederholen / Menü.
+  Frageanzahl 5/10/20/30/endlos; Tipps optional; Fortschritt und richtige
+  Antworten während der Runde. Einstellungen in localStorage unter
+  rus-grammar-settings-v2. Regeln als Overlay ohne Verlust der laufenden
+  Aufgabe.
+
+Bestandsdaten:
+- ca. 46 Substantive mit lemma, stem, gender, animacy, paradigm, meaningDe.
+- ca. 18 Adjektive mit lemma, stem, paradigm (hard/soft), meaningDe.
+- ca. 39 Kontextaufgaben und 28 Präpositionsaufgaben.
+- Tabellen für Endungen und Rechtschreibanpassungen; Belebt/Unbelebt-Regeln.
+- Nomenparadigmen m_hard, m_soft, m_ij, f_a, f_ya, f_soft, n_o, n_e, n_ie.
+- OpenRussian-CSV-Dateien in data/openrussian/ vorhanden, aber nicht in
+  die Laufzeit integriert: nouns.csv (~26.982), adjectives.csv (~11.941),
+  laut Übersicht CC BY-SA 4.0; genaue Datei- und Quellenbedingungen prüfen.
+- Liste der 10.000 häufigsten russischen Wörter und anki_import.csv im
+  übergeordneten Repo, zurzeit nicht in App eingebunden.
+
+Relevante Pfade:
+  src/App.tsx, src/pages/Home.tsx, src/pages/EndingDrill.tsx,
+  src/pages/CaseDrill.tsx, src/pages/Rules.tsx,
+  src/components/SetupPanel.tsx, RulesPeek.tsx, RulesContent.tsx,
+  src/hooks/useSettings.tsx, src/utils/quiz.ts, src/utils/spelling.ts,
+  src/data/{nouns,adjectives,contexts,prepositions,endings,cases,rules}.ts,
+  public/CNAME, scripts/copy-404.mjs.
+
+Bekannte Einschränkungen:
+- Kleiner Wortpool, hauptsächlich regelmäßige Formen.
+- Stammwechsel, flüchtige Vokale, unregelmäßige Plurale und Genitiv Plural
+  werden nicht vollständig abgedeckt.
+- Endungstraining ist nicht dasselbe wie die Bildung ganzer Wortformen.
+- Tipps bei Kasusaufgaben dürfen die Lösung nicht verraten.
+
+Diese Angaben stammen aus der Beschreibung, nicht aus einer Code-Inspektion.
+Verifiziere die tatsächlichen Dateien und Datenformate im Repo.
+
+=================================================================
+2. ZIELARCHITEKTUR AUS BENUTZERSICHT
+=================================================================
+
+Deklination:
+  Substantive, Adjektive, Pronomen, Wortgruppen.
+
+Konjugation/Verben:
+  Konjugation, Verbalaspekt, Verb-Rektion,
+  später Bewegungsverben und Imperativ/weitere Formen.
+
+Anwendung:
+  Fall finden, Präpositionen, Satztraining, gemischtes Training.
+
+Referenz:
+  kompakte Regeln und Tabellen; wie bisher in aktiver Übung aufrufbar.
+
+Navigation soll übersichtlich bleiben. Gruppierung ist sinnvoll, sobald
+mehrere neue Übungen vorhanden sind; keine tiefen Menü-Hierarchien. Ob einzelne
+Themen eigene Routen oder konfigurierbare Modi einer gemeinsamen Route werden,
+ist eine Implementierungsentscheidung. Bestehende URLs erhalten.
+
+Unter "Lektion" ist hier eine gespeicherte/vordefinierte Trainingskonfiguration
+zu verstehen, nicht ein langer Lerntext. Beispiel-Presets:
+  - Genitiv Plural
+  - Akkusativ belebter Substantive
+  - Adjektivdeklination Singular
+  - Personalpronomen
+  - Präsens, häufige Verben
+  - Stammwechsel im Präsens
+  - Verbalaspekt in der Vergangenheit
+  - Rektion mit Dativ
+  - Gemischte Wiederholung
+
+Presets stellen denselben Generator passend ein; keine Duplikation von
+Übungsseiten oder Datensätzen. Zunächst können einfache feste Presets reichen.
+Eigene gespeicherte Konfigurationen sind optional (P3).
+
+=================================================================
+3. DATENSTRATEGIE (P0)
+=================================================================
+
+3.1 Zwei unterschiedliche fachliche Konzepte
+
+A) Regelbasiertes Endungstraining:
+- Lernziel: produktive Kenntnis eines grammatischen Endungsmusters.
+- Vorhandene Paradigmen sind sinnvoll und bleiben nutzbar.
+- Begrenze Aufgaben auf Formen, die das unterstützte Regelwerk tatsächlich
+  korrekt erzeugt. Irreguläre Formen nicht erzwungen in falsche Paradigmen
+  einordnen.
+
+B) Wörterbuchbasiertes Formen-Training:
+- Lernziel: korrekte vollständige Wortformen, einschließlich Stammwechseln,
+  flüchtigen Vokalen und Ausnahmen.
+- Verwende überprüfte flektierte Formen aus einer geeigneten lexikalischen
+  Quelle als Referenz. Regelengine nicht zur Erzeugung aller Ausnahmen ausbauen.
+
+Beispiele:
+  книга -> книг (Gen. Pl.)
+  окно -> окон (Gen. Pl.; flüchtiger Vokal)
+  друг -> друзей (Gen. Pl.; Stammwechsel)
+  ребёнок -> детей (Gen. Pl.; abweichender Pluralstamm)
+  мать -> матерей (Gen. Pl.; abweichender Stamm)
+
+Eine korrekte Endung allein bedeutet nicht, dass die zusammengesetzte Wortform
+korrekt ist. Der angezeigte Stamm muss zur tatsächlich abgefragten Form passen.
+
+3.2 Import-Pipeline
+
+Erstelle einen reproduzierbaren lokalen Build-/Import-Schritt, z.B.
+scripts/import-lexicon.*; verwende die zum Repo passende Skriptsprache.
+Optional getrenntes npm script, etwa npm run import:lexicon.
+
+Ablauf:
+  1. Quell-CSV robust parsen (Encoding, BOM, Trennzeichen, Anführungszeichen,
+     eingebettete Kommata/Zeilenumbrüche, leere Werte beachten).
+  2. Schema und Feldbedeutungen gegen tatsächliche Quellen prüfen.
+  3. Quellfelder auf interne Grammatikmerkmale und stabile Lexem-IDs abbilden.
+  4. Akzentinformationen und zugelassene alternative Formen erhalten.
+  5. Frequenzdaten hinzufügen (siehe 3.3).
+  6. Prüfen und ungültige Einträge/Einzelformen nachvollziehbar ausschließen.
+  7. Kompakte versionierte JSON-Daten nach Wortart generieren;
+     bei Bedarf lazy laden, keine großen Roh-CSV-Dateien an den Client liefern.
+  8. Importbericht: gelesene Einträge, verwendbare Lexeme, verfügbare Formen,
+     ausgeschlossene Zeilen mit Gründen, Frequenztreffer, Abdeckung,
+     fehlende Übersetzungen, Sonderfälle/Mehrdeutigkeiten.
+  9. Quellen-/Lizenzhinweise und ggf. notwendige Attribution mitführen.
+
+Die App muss ohne Runtime-Datenbank oder externe Runtime-API auskommen.
+Import darf beim Entwickeln einmalig/bei Datenupdates laufen; Normalbuild
+sollte reproduzierbar bleiben. Wenn Rohdaten gitignored bleiben, entweder
+zulässige generierte Daten versionieren oder einen dokumentierten
+reproduzierbaren Beschaffungsschritt für einen frischen Checkout bereitstellen.
+Kein stillschweigender Build-Ausfall wegen fehlender privater CSV-Pfade.
+
+OpenRussian-Quelle aus der Übersicht zunächst untersuchen. Für Verben nach
+verbbezogenen Exporten derselben Quelle schauen. Falls notwendige Formen
+fehlen, weitere geeignete Quellen gezielt recherchieren, z.B. morphologische
+Lexika oder Wiktionary-basierte Dumps. Das sind mögliche Kandidaten, keine
+bereits verifizierten Abdeckungszusagen. Keine automatisiert erfundenen
+Wortformen als Goldstandard verwenden.
+
+Eine große LLM-generierte Satzsammlung ist ebenfalls kein ungeprüfter
+Referenzkorpus. LLM-Unterstützung eignet sich zur Erstellung von Kandidaten,
+die dann linguistisch geprüft bzw. in einer validierten Teilmenge aktiviert
+werden. Herkunft und Qualitätsstatus intern unterscheidbar halten.
+
+3.3 Frequenz und Wortauswahl
+
+Verbinde die bestehende Häufigkeitsliste möglichst mit Lexemen per
+Lemma + Wortart; berücksichtige Homographen und unterschiedliche Bedeutungen.
+Prüfe, ob die Liste Lemmata oder Oberflächenformen enthält. Bei Bedarf
+eine passende Zuordnung verwenden; nicht willkürlich das erste passende
+Wort übernehmen. Frequenz-Rang darf unbekannt sein.
+
+Vorschläge im Setup:
+  - Top 1.000 / Top 3.000 / Top 10.000 des allgemeinen russischen Wortschatzes
+  - Gesamter verfügbarer Wortschatz
+  - Regelmäßige / unregelmäßige Formen bzw. beide
+  - Für spezielle Übungen: relevante Paradigmen oder Formenmerkmale
+
+"Top 1.000" bedeutet, sofern die Liste so aufgebaut ist, die häufigsten
+1.000 russischen Wörter insgesamt, daraus die relevanten Wortarten.
+Nicht 1.000 Nomen oder 1.000 Verben versprechen. Zeige bei Bedarf die
+tatsächliche Anzahl nutzbarer Lexeme nach Filtern.
+
+Als Startwert ist ein häufiger Wortpool von ca. Top 3.000 sinnvoll; bei
+geringer Abdeckung anpassen und den tatsächlichen Pool transparent machen.
+Variiere den Wortpool; vermeide direkte Wiederholung derselben Aufgabe.
+
+3.4 Internes Datenmodell – logisch, nicht als verbindliche API
+
+Nutze bestehende Typen oder erweitere sie minimal. Folgende Angaben werden
+benötigt; die genauen Feldnamen an den Bestand anpassen.
+
+Lexem:
+  id               stabiler eindeutiger Schlüssel (nicht nur Lemma)
+  lemma            russische Grundform
+  meaningDe        deutsche Bedeutung, ggf. mehrere
+  frequencyRank?   Rang für die Quelle (null/unbekannt möglich)
+  source           Referenz auf Quelldaten, ggf. Version
+  tags?            optionale fachliche Merkmale, keine willkürlichen Klassen
+
+Nomen:
+  gender, animacy, paradigm? (falls sicher bekannt)
+  indeclinable, singularOnly, pluralOnly (falls zutreffend)
+  forms[case, number] -> eine oder mehrere gültige Wortformen
+
+Adjektiv:
+  paradigm? / hardSoft? (wenn sicher bestimmt)
+  forms[case, agreementGenderOrPlural, animacyIfRelevant] -> Wortformen
+  Nur attributive Langformen für den ersten Ausbau; Kurzformen und
+  Komparative später als eigene Grammatikmerkmale.
+
+Verb:
+  aspect: imperfective / perfective / biaspectual / unknown (falls Quelle
+          diese Kategorien differenzieren kann)
+  reflexive?
+  conjugationClass? (nur wenn fachlich sicher ableitbar)
+  present?: sechs Personenformen bei zulässigem Präsens
+  simpleFuture?: sechs Personenformen bei zulässiger einfacher Zukunft
+  past?: masc/fem/neut/pl
+  imperative?: Formen sing/pl, soweit wirklich vorhanden
+  infinitive, aspectRelations?, governmentPatterns?, motionTags?
+  Alternative Formen, fehlende Formen und unvollständige Paradigmen zulassen.
+
+Pronomen:
+  category (personal, possessive, demonstrative, reflexive, interrogative ...)
+  forms abhängig vom Typ (Kasus, Numerus, Genus, Kontextmerkmale).
+
+Eine Form kann mehrere Alternativen haben oder fehlen. Benutze nicht leere
+Strings als Ersatz für fehlende Formen. Generiere keine Fragen für eine
+nicht existierende oder ungeklärte Form.
+
+Regelmäßigkeit möglichst pro Form/Paradigma statt ausschließlich pro Lexem
+klassifizieren, weil ein Wort in manchen Positionen regelmäßig und in anderen
+irregulär sein kann. Eine belastbare Klassifikation kann zunächst über
+Vergleich geprüfter Wörterbuchformen mit dem vorhandenen Regelwerk erfolgen.
+Nicht klassifizierbare Formen werden nicht als "regelmäßig" behauptet.
+
+3.5 Sprachliche Sonderfälle / Normalisierung
+
+- Russische Akzentzeichen ggf. zur Anzeige bewahren. Für freie Eingabe
+  Unicode normalisieren, kombinierende Betonungszeichen optional ignorieren,
+  äußere Leerzeichen und Groß-/Kleinschreibung passend behandeln.
+- ё und е: dokumentierte Vergleichsoption, standardmäßig bei Grammatik-
+  statt Rechtschreibtraining tolerant, aber korrekte Wörterbuchschreibung
+  im Feedback anzeigen. Bei Mehrdeutigkeiten oder gezieltem Orthographie-
+  Training getrennt beurteilen.
+- Keine automatische Gleichsetzung verschiedener Kasus, nur weil ihre
+  Wortformen identisch sind: Flexionsmerkmale bleiben getrennt von Strings.
+- Animatheit beim Akkusativ berücksichtigen, besonders mask. Sg. und Pl.
+- Pluralia/Singularia tantum, indeklinable Wörter, fehlende Formen,
+  unregelmäßige Stämme sauber behandeln.
+- Sonderformen (z.B. zusätzliche Lokativ-/Partitivformen) zunächst nicht
+  in das Sechs-Kasus-Training mischen; bei späterer Unterstützung bewusst
+  modellieren.
+- Wenn Übersetzung fehlt, optional ohne Übersetzung anzeigen oder bei
+  bilingualem Drill ausschließen. Keine falsche Übersetzung erfinden.
+
+=================================================================
+4. GEMEINSAME QUIZ-LOGIK UND INTERAKTION (P0/P1)
+=================================================================
+
+4.1 Bestehende Architektur behutsam generalisieren
+
+Trenne sinnvoll zwischen:
+  Datenlieferanten (Lexikon, Paradigmen, Kontextsammlungen)
+  Aufgaben-Generatoren (pro Lernziel)
+  Übungsdefinitionen (gültige Einstellungen)
+  gemeinsamer Sitzungslogik (Setup/Play/Done, Score, nächste Aufgabe)
+  Darstellung und Antwortkontrollen (Prompt, Auswahl, Textfeld, Feedback)
+
+Mögliche logische Typen:
+  ExerciseDefinition:
+    id, defaultSettings, validateSettings, generateQuestion
+  Question:
+    id, exerciseId, prompt, metadata, optional hint,
+    answerMode, correctAnswerIds oder acceptedForms,
+    optional choices, feedback, skillTags
+  Attempt:
+    questionId, exerciseId, skillTags, result, usedHint, timestamp
+
+Das ist ein Architekturvorschlag. Nicht zwangsläufig eine abstrakte Registry
+bauen, wenn zwei kleine wiederverwendbare Hooks/Komponenten ausreichen.
+Shared-Code erst herauslösen, wenn bestehender und neuer Drill ihn tatsächlich
+benötigen. Keine riesige zentrale Komponente voller if/else.
+
+4.2 Antwortmodi
+
+A. Endung wählen (vorhanden)
+  Nur gut definierte, regulär ableitbare Formen. Identischer Prompt darf
+  nicht mehrere unterschiedliche richtige Endungen ohne Behandlung zulassen.
+
+B. Vollständige Form wählen
+  Aus plausiblen anderen Wortformen und Fehlermustern distractors erzeugen.
+  Beispiel: писать + ты + Präsens: пишешь / пишишь / писаешь / пишет.
+  Bevorzuge korrekte Formen desselben Lexems für andere Personen/Kasus/
+  Zeiten, ergänzt durch bekannte typische Fehlmuster.
+  Dedupliziere nach derselben Normalisierung wie der Antwortvergleich.
+  Entferne alle weiteren gültigen Antworten aus den falschen Optionen.
+  Wenn nicht genügend plausible Optionen vorhanden sind, ggf. drei statt
+  vier anbieten oder andere Aufgabe erzeugen. Keine unsinnigen Fülloptionen.
+
+C. Freie Eingabe
+  Ganze russische Wortform oder Wortgruppe tippen.
+  Akzeptierte Varianten konsistent auswerten, Feedback mit korrekter
+  Form und kurzer Erklärung. Optional Wiederholen nach Fehler oder
+  "Lösung anzeigen" (dann nicht als selbst richtig gelöst zählen).
+  Tastatur-UX: Enter zur Kontrolle, nach Feedback Enter zur nächsten Frage,
+  ohne doppelte Auswertung; vorhandene Tastaturnavigation bewahren.
+  Keine Notwendigkeit für eigene virtuelle Tastatur, ggf. später als Komfort.
+
+D. Mehrstufige Aufgabe
+  Kasus bestimmen -> Form bilden; ggf. Verbform ändern.
+  Jede Stufe getrennt beurteilen. Nach falscher Kasusantwort korrekten Kasus
+  geben, bevor Formen trainiert werden. Sonst entstehen Folgefehler ohne
+  aussagekräftige Lernstatistik. Score z.B. pro Teilschritt oder klar
+  ausgewiesene Gesamtaufgabe, nicht inkonsistent zwischen Anzeige und Stats.
+
+4.3 Setup und Auswahl
+
+Behalte das bestehende Setup-Prinzip.
+Je nach Übung:
+- Fälle, Numerus, optional Genus, Animatheit und Paradigmen.
+- Häufigkeitspool, Formtyp (regulär/irregulär), Antwortmodus.
+- Verben: Zeit/Form, Person oder Genus/Numerus, Aspekt, ggf. Reflexivität.
+- Tipps, Frageanzahl (vorhandene Optionen).
+- Sinnvolle Defaults; zunächst die wichtigsten Optionen, Detailfilter bei
+  Bedarf kompakt bündeln. Nicht alle Filter in jede Übung aufnehmen.
+
+Prüfe die Schnittmenge der Filter und der tatsächlich verfügbaren Formen.
+Leere/zu kleine Pools verständlich anzeigen; Start verhindern, wenn keine
+gültigen Aufgaben möglich sind. Keine Endlosschleifen beim zufälligen Ziehen.
+Endlosmodus erlaubt Wiederholungen, aber vermeidet unmittelbare Duplikate,
+soweit genügend Aufgaben existieren. Eine Session darf nicht bereits
+beantwortete Fragen durch Rerender oder Regel-Overlay neu würfeln.
+
+Wichtig: Alle zur eindeutigen Antwort notwendigen Informationen gehören
+in den Prompt, nicht hinter die optionale Tipps-Funktion. Bei Adjektiven
+muss beispielsweise das Zielgenus bzw. bestimmende Substantiv sichtbar
+sein, wenn die Endung davon abhängt. Bei Akkusativ Mehrdeutigkeiten
+durch Kontext/Animatheit auflösen. Tipps liefern zusätzliche Hilfe, nicht
+fehlende Pflichtinformationen und nicht die Lösung selbst.
+
+=================================================================
+5. VERBMODUL: KONJUGATION (P0/P1)
+=================================================================
+
+Das erste große neue Grammatikmodul. Nomen/Adjektive nicht erst komplett
+perfektionieren, bevor dieses Modul begonnen wird. Sobald der Import für eine
+Wortart nachweislich funktioniert, kann ein kleiner verifizierter Verbpool
+parallel zum weiteren Nomen-/Adjektivimport integriert werden.
+
+Vorschlag für Route: /verbs oder /verbs/conjugation.
+Menüeintrag "Verben – Konjugation" bzw. unter Gruppe "Verben".
+
+5.1 Aufbau
+
+Erweitere das Setup passend zu grammatisch zulässigen Formen:
+
+                     Präsens     einfache Zukunft    analytische Zukunft
+  1. Person Sg.      [x]         [x]                 [x]
+  2. Person Sg.      [x]         [x]                 [x]
+  3. Person Sg.      [x]         [x]                 [x]
+  1. Person Pl.      [x]         [x]                 [x]
+  2. Person Pl.      [x]         [x]                 [x]
+  3. Person Pl.      [x]         [x]                 [x]
+
+  Vergangenheit: Maskulin [x] Feminin [x] Neutrum [x] Plural [x]
+  (Personenmatrix hier nicht sinnvoll.)
+  Aspekt: unvollendet / vollendet / beide (nur kompatible Kombinationen)
+  Wortschatz: Häufigkeitspool
+  Reflexive Verben: optionaler Filter (alle standardmäßig, falls sinnvoll)
+  Aufgabenform: vollständige Form auswählen / eingeben.
+  Frageanzahl und Tipps wie vorhanden.
+
+Nicht zwingend drei sichtbare Matrixspalten gleichzeitig: Auf kleinen Screens
+kann ein kompakter Zeit-Selektor mit Personen-/Genusauswahl besser sein.
+
+Wichtige Grammatik:
+- Unvollendete Verben haben Präsens; ihre reguläre analytische Zukunft:
+  geeignete Form von быть + Infinitiv (буду, будешь, будет, будем, будете,
+  будут). Sonderfälle nicht unkritisch derselben Formel unterwerfen,
+  insbesondere das Verb быть selbst.
+- Vollendete Verben haben kein Präsens; ihre entsprechenden finiten Formen
+  drücken einfache Zukunft aus (z.B. напишу, напишешь).
+- Vergangenheit je nach Genus/Numerus, nicht Person (писал, писала, писало,
+  писали; unregelmäßige Stämme aus Formdaten).
+- Bei biaspektuellen Verben oder Spezialfällen nur zuverlässig unterstützte
+  Aufgaben mit eindeutiger Zeit/Aspekt-Zuordnung erzeugen.
+- Unpersönliche Verben und andere defektive Paradigmen: fehlende Formen
+  nicht generieren.
+- Reflexive Verbformen inklusive -ся/-сь korrekt speichern/anzeigen;
+  nicht als identisches Suffix für jede Position behandeln.
+
+5.2 Beispielaufgaben
+
+  Präsens / 2. Person Sg.
+  писать (schreiben)
+  ты ___
+    пишешь / пишишь / писаешь / пишет
+  richtig: пишешь
+  Feedback optional: Stammwechsel писа- -> пиш-, Endung -ешь.
+
+  Einfaches Futur / 1. Person Pl.
+  написать (schreiben, vollendet)
+  мы ___
+  richtig: напишем
+
+  Analytisches Futur / 1. Person Pl.
+  читать (lesen, unvollendet)
+  мы ___
+  richtig: будем читать
+
+  Vergangenheit / Feminin
+  читать (lesen)
+  она ___
+  richtig: читала
+
+  Vergangenheit / Maskulin
+  идти (gehen)
+  он ___
+  richtig: шёл
+  Nicht aus dem Infinitiv mechanisch ableiten.
+
+  Präsens / 1. Person Sg.
+  учиться (lernen / studieren)
+  я ___
+  richtig: учусь
+
+Standardmäßig vollständige Formen trainieren; optional eine gesonderte
+Variante "Verb-Endungen" für sicher unterstützte typische Muster ergänzen.
+Ein Endungstrainer für Verben ist sinnvoll, wenn der zur Zielperson gehörige
+Stamm gegeben oder die Aufgabe ausdrücklich auf Endungen begrenzt ist. Bei
+Stammwechseln nicht fälschlich suggerieren, dass die gesamte Form nur durch
+Anhängen der Endung entsteht.
+
+5.3 Regeln-Overlay für Verben
+
+Kompakte Erweiterung des vorhandenen Spickzettels, keine Lehrbuchseite:
+- Typische erste/zweite Konjugation als 6-zeilige Personentabelle
+  mit Endungen und je einem korrekten Beispiel.
+- Vergangenheit nach Genus/Numerus.
+- Analytisches vs. einfaches Futur mit je einem Beispiel.
+- Kurze Hinweise auf Stammwechsel, unregelmäßige Formen und Reflexivität.
+- Optional relevante Sektion beim Öffnen einer Verbübung direkt aktiv.
+- Implementierte Tabellen stimmen mit den tatsächlichen Generatoren überein;
+  typische Regeln nicht als ausnahmslos gültig ausgeben.
+
+5.4 Abnahmekriterien
+
+- Verbübung lässt sich über Home starten und hat Setup/Spiel/Ergebnisscreen.
+- Für mindestens einen verifizierten Pool häufiger Verben funktionieren alle
+  unterstützten gültigen Zeit-/Person-/Genus-Kombinationen.
+- Keine Präsensaufgaben für rein vollendete Verben.
+- Keine einfache Zukunft aus rein unvollendeten Verben (Sonderfälle bewusst
+  modellieren).
+- Vergangenheitsformen nicht fälschlich an Personen koppeln.
+- Mindestens ein getesteter Stammwechsel und ein reflexiver Verbfall.
+- Fehlende Verbformen führen zu Ausschluss der Kombination, nicht zu
+  kaputten Fragen oder erfundenen Antworten.
+- Regeln-Overlay erhält laufende Frage, Ergebnis und Einstellungen.
+- Bestehende Deklinationsdrills funktionieren weiterhin.
+
+=================================================================
+6. PRONOMEN (P1)
+=================================================================
+
+Relativ hoher Lernwert bei kleinem, gut kontrollierbarem Datenumfang.
+Zunächst handgeprüfte Tabellen statt umfangreicher externer Datenimporte.
+
+Vorschlag Route: /pronouns oder ein Deklinationsmodus.
+
+Kategorien (schrittweise):
+  Personal: я, ты, он, она, оно, мы, вы, они
+  Possessiv: мой, твой, наш, ваш, свой
+  Demonstrativ: этот, тот
+  Reflexiv: себя
+  Interrogativ: кто, что, какой, чей
+  Weitere Kategorien nach Bedarf.
+
+Setup: Pronomen-Kategorien, Fälle, ggf. Genus/Numerus, Frageanzahl,
+Antwortmodus, Tipps. Nur Einstellungen anbieten, die für die gewählte
+Kategorie eine Rolle spielen.
+
+Besonderheiten:
+- Possessivpronomen stimmen mit dem Bezugswort überein, nicht mit
+  Genus/Numerus des Besitzers.
+- его, её, их als Possessivformen nicht wie мой deklinieren.
+- себя hat keinen Nominativ.
+- Bei Personalpronomen der 3. Person nach bestimmten Präpositionen
+  н-Formen korrekt berücksichtigen (z.B. у него, к ней).
+  Nicht pauschal bei jeder Präposition н- ergänzen. Kontext und
+  geprüfte Formen für relevante Konstruktionen verwenden.
+- свой und себя können ein eigenes späteres Kontexttraining erhalten;
+  ihre Verwendung hängt nicht nur von der Flexion ab.
+- Akzeptierte Varianten (z.B. мной/мною) im Datensatz abbilden.
+
+Beispiele:
+  я, Instrumental -> мной (auch мною)
+  она, Dativ -> ей
+  у ___ (он), Genitiv -> него
+  свой, Feminin, Instrumental -> своей (auch своею)
+  этот, Maskulin Singular, Genitiv -> этого
+
+Prüfe, dass Prompt und Kontext eindeutig sind. Bei isolierter Aufgabe
+ohne Präposition keine präpositionsgebundene Form erzwingen.
+Erweitere die Regelübersicht um kompakte Pronomen-Tabellen.
+
+=================================================================
+7. WORTGRUPPEN: KONGRUENZ UND KASUS (P1)
+=================================================================
+
+Ziel: Transfer von isolierten Endungen zur Anwendung zusammenhängender
+Wortformen.
+
+Vorschlag Route: /phrases.
+
+Erste Aufgabentypen:
+  A. Adjektiv + Substantiv
+  B. Possessivpronomen + Substantiv
+  C. Possessivpronomen + Adjektiv + Substantiv
+
+Beispiel:
+  Instrumental, Singular
+  мой новый друг (mein neuer Freund)
+  -> моим новым другом
+
+Alternative Interaktionsform: drei getrennte Lücken; Feedback für jede
+Komponente separat anzeigen. Für vollständige Eingabe die ganze Wortgruppe
+prüfen. Varianten nur dann akzeptieren, wenn sie in der konkreten Aufgabe
+korrekt sind. Falls die Aufgabe explizit eine vorgegebene Wortreihenfolge
+trainiert, alternative Reihenfolge nicht stillschweigend als Fehler in einer
+Diagnose für grammatische Endungen behandeln.
+
+Implementierung:
+- Wähle Nomen und grammatische Zielmerkmale.
+- Leite relevante Adjektiv-/Pronomen-Merkmale aus Nomen und Zielzahl ab.
+- Hole korrekte Formen zu jedem Lexem und den abgeleiteten Merkmalen.
+- Für Akkusativ Animatheit entsprechend übernehmen.
+- Erzeuge nur Wortgruppen, bei denen alle Formen vorhanden sind.
+- Verwende zunächst eine kuratierte Kombinationsliste bzw. einfache,
+  semantisch zusammenpassende Kategorien. Wörter nicht völlig wahllos
+  kombinieren (z.B. absurde Kombinationen).
+- Bei Pluralen die Bezugsform im Prompt korrekt darstellen; die
+  intendierte Einzahl/Mehrzahl muss erkennbar sein.
+- Feedback mit vollständiger Phrase, optional farbige Endungsmarkierung
+  nur wenn sicher identifizierbar.
+
+Abnahmekriterien:
+- Das richtige Genus/Numerus wird aus dem Substantiv übernommen.
+- Belebter/unbelebter Akkusativ ergibt passende Formen aller Satzglieder.
+- Unregelmäßige Nomenformen werden nicht durch falsche Stammableitung ersetzt.
+- Fehler werden möglichst pro Wort bzw. Grammatikmerkmal zugeordnet.
+- Keine doppelte Speicherung der Deklinationsformen in einem neuen Modul.
+
+=================================================================
+8. KONTEXT, VERB-REKTION UND SATZTRAINING (P1/P2)
+=================================================================
+
+8.1 Bestehende Aufgaben sinnvoll erweitern
+
+Behalte "Fall finden" und "Präpositionen" als getrennte, schnelle Drills.
+Sie testen andere Fähigkeiten als Formenbildung; nicht verschmelzen, wenn
+dadurch die gezielte Übung verloren geht.
+
+Ergänze optional:
+- Kasus wählen und anschließend die korrekte Wortform bilden.
+- Präpositionsaufgaben um Nominalphrase statt bloßem Substantiv erweitern.
+- Vergleichspaare für Kasuswechsel je nach Bedeutung.
+- Aufgaben zur Rektion von Verben (welcher Kasus / welche Präposition?).
+
+Beispiele:
+  Книга лежит на ___ (стол).
+    Wo? -> Präpositiv -> на столе.
+  Я кладу книгу на ___ (стол).
+    Wohin? -> Akkusativ -> на стол.
+  Я иду к ___ (мой новый врач).
+    Dativ -> к моему новому врачу.
+
+Kein zu starker Tipp: "räumliche Nähe" ist ein hilfreicher Hinweis;
+"около + Genitiv" verrät bei einer Kasusfrage die Antwort.
+
+8.2 Verb-Rektion
+
+Rektion als eigenständiger Filter im Kontextbereich oder eigener Drill.
+Wichtig ist die Verbindung zwischen Verb und grammatischem Anschluss.
+
+Beispiele:
+  помогать кому?                     Dativ
+  интересоваться чем?               Instrumental
+  бояться кого?/чего?                Genitiv
+  думать о ком?/о чём?               о + Präpositiv
+  зависеть от кого?/от чего?         от + Genitiv
+
+Nicht jedes Verb hat genau einen Kasus. Rektionen hängen von Bedeutung und
+Konstruktion ab; einige Verben erlauben mehrere Varianten. Daher Daten nicht
+als einfache map<verb, case>, sondern als Muster pro Lesart/Anschluss.
+
+Vorschlag GovernmentPattern:
+  id, verbLemmaId, sense/meaningDe, expectedCase, preposition?,
+  validAlternatives?, exampleTemplate, filledExample, explanation, hint?,
+  suitableLexemeIds/tags, sourceOrReviewedStatus.
+
+Für Mehrdeutigkeiten:
+  - Eindeutigen Kontext konstruieren, oder mehrere tatsächlich richtige
+    Antworten akzeptieren und im Feedback erläutern.
+  - Nicht aus unterschiedlichen korrekten Konstruktionen eine willkürlich
+    als falsch markieren.
+  - Akkusativ-/Genitiv-Variation, Bedeutung und Präpositionen bei passender
+    Aufgabenwahl berücksichtigen.
+  - Bei der Kasusbestimmung dürfen die möglichen richtigen Fälle nicht
+    durch die Auswahl der übrigen Antwortoptionen missverständlich werden.
+
+8.3 Mehrstufiges Satztraining
+
+Vorschlag Route: /sentences.
+
+Beispiel:
+  Я помогаю ___.
+  (Ich helfe meinem jüngeren Bruder.)
+  Vorgabe für die Lücke: мой младший брат
+
+  Schritt 1: Kasus wählen -> Dativ.
+  Schritt 2: Phrase deklinieren -> моему младшему брату.
+  Schritt 3 (optional): Verb in die Vergangenheit Feminin setzen ->
+      Я помогала моему младшему брату.
+
+Beginn mit kurzen, gut geprüften Vorlagen. Später Variationen der Person,
+des Genus, der Verbzeit und der Objekt-Lexeme. Maskuline/feminine Sprecher-
+formen dürfen nicht durch den Satz widersprüchlich vorgegeben sein.
+
+Satzgenerator möglichst aus expliziten Templates:
+  Template mit festen Textteilen und benannten Slots.
+  Slot = benötigte Wortart/Merkmale + erlaubte Lexeme oder semantische Tags.
+  Kontext = eindeutige grammatische Zielsetzung und erlaubte Antworten.
+  Validierung = alle Slots fachlich und semantisch kompatibel.
+  Rückmeldung = gefüllter Satz und Erklärung der konkreten Konstruktion.
+
+Feste Sätze sind für den Einstieg vollkommen akzeptabel. Komplexe freie
+LLM-Textgenerierung zur Laufzeit wäre unnötig, teuer und fehleranfällig.
+Wähle lieber eine kleine, belastbare Datenbasis, die offline funktioniert.
+
+=================================================================
+9. VERBALASPEKT (P1/P2)
+=================================================================
+
+Didaktisch getrennt von Konjugation: Die Frage ist nicht nur "Wie bilde
+ich eine Form?", sondern "Welche Perspektive auf den Vorgang passt hier?".
+
+Vorschlag Route: /verbs/aspect.
+
+Aufgabentyp A: Aspektpaare
+  читать -> прочитать
+  делать -> сделать
+  покупать -> купить
+  Es werden jeweils echte, für die betreffende Lesart passende
+  Aspektpartner abgefragt. Aspektpaar-Zuordnung nicht durch pauschales
+  Hinzufügen eines Präfixes ableiten. Es kann mehrere Partner, andere
+  Lesarten, aspektlose oder biaspektuelle Sonderfälle geben.
+  Datenmodell: Beziehungen zwischen Lexemen mit Lesart/Kommentar;
+  nicht zwangsläufig eine bijektive Zuordnung.
+
+Aufgabentyp B: Aspekt im Satz
+  Вчера я наконец ___ эту книгу до конца.
+  (Gestern habe ich dieses Buch endlich zu Ende gelesen.)
+  читал / прочитал
+  Richtig: прочитал.
+  Erklärung: Im Vordergrund steht das erreichte Ergebnis, das vollständige
+  Lesen des Buches.
+
+  Каждый вечер я ___ книги.
+  (Jeden Abend las ich Bücher.)
+  читал / прочитал
+  In diesem neutralen Gewohnheitskontext ist читал die erwartete Form.
+
+Kontexte müssen die gewünschte Interpretation wirklich begünstigen.
+Der russische Aspekt ist nicht allein durch eine Liste von Signalwörtern
+bestimmbar. "вчера" oder "долго" mechanisch in immer denselben Aspekt
+umzuwandeln, ist falsch. Nutze klare Lesarten wie Verlauf, Gewohnheit,
+abgeschlossene Einzelhandlung oder erreichtes Ergebnis; erkläre die
+intendierte Lesart. Wenn beide Aspekte mit demselben Kontext natürlich
+sind, akzeptiere beide oder wähle eine eindeutigere Aufgabe.
+
+Mögliche Filter:
+  - Aspektpaare / Kontext
+  - Vergangenheit / Zukunft / Infinitivkonstruktionen (je nach Dataset)
+  - häufige Verben
+  - wiederholte Handlung / Prozess / abgeschlossenes Ergebnis (als
+    Trainingskategorie; nicht immer als sichtbarer Hinweis im Prompt)
+
+Regeln-Overlay: kurze Gegenüberstellung von vollendet/unvollendet,
+einige Beispielsätze, Hinweis auf Kontextabhängigkeit. Kein Dutzend Seiten.
+
+Abnahmekriterien:
+- Aspekt und Zeitform werden korrekt zusammen ausgewertet.
+- Keine erfundenen Partner durch Präfixheuristik.
+- Mehrdeutige natürliche Antworten werden nicht ohne Erklärung abgewertet.
+- Satzdaten und Optionen sind für die gewählte Bedeutung überprüft.
+- Feedback erklärt die Lesart, nicht bloß "Signalwort X = Aspekt Y".
+
+=================================================================
+10. BEWEGUNGSVERBEN UND WEITERE VERBFORMEN (P2)
+=================================================================
+
+Bewegungsverben verdienen eine eigenständige Übung, da Directionalität,
+Fortbewegungsart, Aspekt und Präfixe zusammenwirken.
+
+Stufen:
+  1. идти / ходить, ехать / ездить.
+  2. Andere häufige Paare wie нести / носить, вести / водить.
+  3. Präfixe und Konstruktionen, z.B. прийти / приходить,
+     приехать / приезжать, уйти / уходить.
+  4. Gemischte Kontexte inklusive Aspekt und Richtungs-/Ortsangaben.
+
+Beispiele:
+  Сейчас я ___ в магазин пешком.  -> иду
+  Каждый день я ___ в университет пешком. -> хожу
+  Сейчас мы ___ в Москву на поезде. -> едем
+  Каждое лето мы ___ в Москву. (per Fahrzeug im Kontext) -> ездим
+
+Bewusst genauere Kontextangaben liefern. "Wohin?" allein reicht nicht zur
+Wahl von идти vs. ехать; Bewegung zu Fuß/per Fahrzeug, aktuelle Richtung,
+Wiederholung, Hin-und-zurück-, Gewohnheits- und Präfixbedeutung unterscheiden.
+Keine pauschale Gleichsetzung von multidirektional mit unvollendet;
+auch unidirektionale Grundverben können unvollendet sein.
+
+Datensätze nicht vollständig algorithmisch aus elementaren Aspektregeln
+ableiten. Verwende verifizierte Paare, Bedeutungsmerkmale und Kontexte.
+
+Weitere Themen in absteigender Priorität je nach tatsächlichem Bedarf:
+- Imperativ (Singular/Plural bzw. Höflichkeitsform; fehlende oder
+  ungewöhnliche Formen berücksichtigen).
+- Kurzformen von Adjektiven.
+- Komparativ/Superlativ.
+- Zahlwörter und Zahlwort-Rektion (z.B. 2 книги, 5 книг; später auch
+  flektierte Numeralien und Ausnahmen).
+- Partizipien / Adverbialpartizipien; eigene Bildungs- und Kontextlogik.
+Nicht alles auf einmal bauen. Spätere Module erst aktivieren, wenn echte
+Trainingsdaten und geprüfte Generatoren existieren.
+
+=================================================================
+11. LERNFORTSCHRITT UND ADAPTIVES TRAINING (P1/P2)
+=================================================================
+
+Ziel: Grammatikmuster gezielt wiederholen, bei denen der Benutzer Fehler
+macht. Kein großes Dashboard, keine Streaks, keine Ranglisten.
+
+Zunächst einfach:
+- Pro Antwortversuch stabile Übungs-ID, Grammatikmerkmale, ggf. Lexem-ID,
+  korrekt/falsch/übersprungen, Hinweisnutzung, Zeitpunkt speichern.
+- Statistiken nach Grammatikmerkmal statt nur einzelner Vokabel aggregieren.
+- Session-Ergebnis umfasst richtige Antworten / beantwortete Aufgaben
+  und ggf. 2-3 auffällige Fehlermuster.
+- Optional Fehler der gerade beendeten Runde erneut üben.
+
+Beispiel-Tags (stabil, nicht aus lokalisiertem Text erzeugen):
+  noun.gen.pl
+  noun.gen.pl.feminine
+  noun.acc.sg.animate.masc
+  adjective.ins.sg.fem
+  pronoun.personal.prepositional_n
+  verb.present.person2sg
+  verb.present.stem_change
+  verb.past.fem
+  verb.aspect.completed_result
+  preposition.location_vs_direction
+  government.dative
+
+Ein Versuch kann mehrere Skill-Tags besitzen; vermeide, bei Summen alle
+Tags als separate Versuche zu zählen. Bei mehrstufigen Aufgaben pro Schritt
+die relevanten Tags statt automatisch allen Tags alle Fehler zuordnen.
+
+Vorschlag für "Schwächen trainieren":
+- Nur anhand ausreichend vieler Versuche beurteilen (z.B. mindestens 5 pro
+  auswertbarem Merkmal); wenig erforschte Bereiche gesondert behandeln.
+- Einfache geglättete Fehlerquote (z.B. (falsch + 1)/(Versuche + 2))
+  mit etwas Gewicht für neuere Versuche. Diese Formel ist ein Vorschlag,
+  keine verpflichtende Lernforschungsvorgabe.
+- Wähle einen höheren Anteil passender Fehler-/Schwäche-Aufgaben, aber auch
+  normale Wiederholung und neue Formen (z.B. grob 60/20/20 als Startwert).
+- Einstellungen des explizit gewählten Trainings einhalten.
+- Verwandte, neue Lexeme einsetzen, um Regelkompetenz statt bloßes
+  Auswendiglernen einzelner Aufgaben zu prüfen.
+- Wenn zu wenig Lernhistorie vorhanden ist, auf normales Training
+  zurückfallen und keine erfundenen Prozentwerte anzeigen.
+- Hinweise separat erfassen; richtige Antwort mit Hinweis nicht
+  ungekennzeichnet als gleicher Beherrschungsnachweis interpretieren.
+
+Speicherung:
+  Bestehenden localStorage-Ansatz beibehalten, separates versioniertes
+  Schema/Key für Lernfortschritt. Einstellungen nicht überschreiben.
+  Gegebenenfalls begrenzte Historie + Aggregate benutzen, lokale
+  Speichergrenzen beachten, Parsingfehler und quota exceeded abfangen.
+  Optional JSON-Export/Import und Zurücksetzen (mit klarer Warnung)
+  für persönliche Datensicherung; keine Konten nötig.
+  Lernhistorie gilt pro Browser/Origin; Mehrgeräte-Sync ist kein Ziel
+  der ersten Version.
+
+=================================================================
+12. UX, QUALITÄT UND KONSISTENZ
+=================================================================
+
+- Bestehende Sprache, Layout-Sprache und Regel-Overlay erhalten.
+- Kürze Erklärungstexte auf das für die konkrete Aufgabe Nötige.
+- Feedback soll richtige vollständige Form zeigen, bei Fehlern optional
+  einen präzisen Hinweis wie "Stammwechsel" oder "Dativ nach helfen".
+- Pflichtinformationen und Hilfe optisch trennen. Tipps standardmäßig wie
+  bisher deaktiviert, solange das Setup nicht anders gespeichert ist.
+- Antwort nach Auswahl sperren oder kontrolliertes Wiederholen anbieten;
+  nur ein Versuch pro eingereichter Antwort zählen.
+- Bei "Nochmal" die gewählte Konfiguration behalten, neue Runde generieren.
+- Bei Menü/Routenwechsel und Overlay keine ungewollte Auswertung.
+- Mobile Layouts, sinnvolle Touch-Ziele, Tastaturbedienung und sichtbaren
+  Fokus prüfen. Keine Antwort nur durch Farbe als richtig/falsch markieren.
+- Lange russische Wortformen, alternative Antworten und deutsche Bedeutungen
+  dürfen nicht abgeschnitten werden.
+- Filter möglichst als vorhandene Chips, Togglegrids oder kleine Selects,
+  nicht durch neue komplexe Designsysteme.
+- Optional kompakte, auf die aktuelle Übungsart fokussierte Referenz.
+- Kein Runtime-LLM, Backend, Authentifizierung, Produktmarketing,
+  Benachrichtigungssystem, soziales Feature oder Gamification einführen.
+
+=================================================================
+13. IMPLEMENTIERUNGSREIHENFOLGE UND DEFINITION OF DONE
+=================================================================
+
+Phase 0 – Bestandsaufnahme (P0)
+  - Source Tree und Datenschemata wirklich prüfen.
+  - Aktuellen Build und bestehende Übungen testen.
+  - Aktuelle Risiken identifizieren: insbesondere falsch generierte
+    Gesamtformen, uneindeutige Prompts, doppelte Antwortoptionen.
+  - Minimal nötige Architekturänderungen bestimmen.
+  Done: Ist-Zustand und Regressionstest-Baseline dokumentiert; kein
+  unnötiger Umbau gestartet.
+
+Phase 1 – Datenbasis (P0)
+  - Import zunächst für einen überschaubaren geprüften Nomenpool.
+  - Häufigkeits-Matching, Filter, volle Wörterbuchformen; mit existierendem
+    kuratierten Pool kompatibel.
+  - Adjektivdaten im nächsten Schritt, Sonderformen korrekt behandeln.
+  - Neuer Modus für ganze Wortformen zusätzlich zum bisherigen Endungsmodus.
+  Done: Reproduzierbarer Import mit Bericht, mindestens eine funktionierende
+  Wörterbuchübung, keine falschen Antworten bei Testfällen, Build erfolgreich.
+
+Phase 2 – Konjugation (P0/P1)
+  - Geeignete Verbformdaten beschaffen/prüfen, klein anfangen.
+  - Präsens, Vergangenheit, einfache und analytische Zukunft.
+  - Setup mit gültigen Kombinationen, volle Formen auswählen, kompakte Regeln.
+  - Gemeinsame Session-Logik dort herauslösen, wo dadurch Duplikate sinken.
+  Done: Nutzbarer Verbtrainer mit verifizierten Testfällen und Regressionstests.
+  Keine späteren Aspekt-/Bewegungsverb-Features voraussetzen.
+
+Phase 3 – Freie Eingabe und Pronomen (P1)
+  - Einheitlicher normalisierter Antwortvergleich.
+  - Freie Eingabe bei geeigneten bestehenden/neuen Übungen.
+  - Pronomen-Daten, Filter und Regeln.
+  Done: Akzente/Varianten korrekt, grammatisch eindeutige Prompts,
+  vorhandene Multiple Choice-Modi weiterhin nutzbar.
+
+Phase 4 – Kontextanwendung (P1)
+  - Wortgruppen, Kasus + Form, Verb-Rektion, einfaches Satztraining.
+  - Vorhandene Kontextbeispiele wiederverwenden, falls geeignet.
+  - Teilbewertungen sauber trennen.
+  Done: Nomen-Adjektiv-Kongruenz, Präposition und Rektion geprüft.
+  Kontextaufgaben haben klare richtige Antworten.
+
+Phase 5 – Verbalaspekt, Bewegungsverben, Imperativ (P1/P2)
+  - Mit Aspektpaaren und eindeutigen Kontexten beginnen.
+  - Bewegungsverben und Imperativ separat hinzufügen.
+  - Weitere Themen nur nach tatsächlichem Bedarf.
+  Done: geprüfte Datensets und fachlich korrekte Erklärungen; keine Features
+  mit ungeprüftem Zufallskorpus.
+
+Phase 6 – Fehleranalyse und adaptive Wiederholung (P1/P2)
+  - Skill-Tags können bereits in früheren Phasen eingeführt werden,
+    aber komplette adaptive Moduslogik erst bei ausreichender Basis.
+  - Lokales Logging, Schwächen berechnen, Fehler wiederholen.
+  Done: verlässliche Statistiken, sinnvolles Verhalten ohne Historie,
+  kein Verlust existierender Einstellungen.
+
+Reihenfolge ist bewusst pragmatisch: Überschaubare Anpassungen dürfen
+vorgezogen werden (etwa eine kleine Pronomenübung oder korrigierte
+Akkusativ-Prompts), wenn sie wenig Aufwand haben. Nicht auf eine riesige
+"fertige" Datenarchitektur warten, bevor nutzbare Funktionen entstehen.
+
+=================================================================
+14. TESTPLAN
+=================================================================
+
+Verwende vorhandenen Teststack. Falls keiner existiert, ist ein kleiner
+TypeScript-kompatibler Unit-Test-Stack sinnvoll, sofern zum Repo passend;
+kein umfassendes E2E-Framework erzwingen. Kritische Generatoren möglichst
+mit injizierbarem Seed/RNG reproduzierbar testen.
+
+14.1 Grammatik-Referenztests (manuell prüfbare Beispiele)
+  Nomen:
+    книга Gen Pl -> книг
+    окно Gen Pl -> окон
+    друг Gen Pl -> друзей
+    ребёнок Gen Pl -> детей
+    стол Acc Sg -> стол
+    студент Acc Sg -> студента
+    стол Acc Pl -> столы
+    студент Acc Pl -> студентов
+  Adjektiv + Nomen:
+    новый стол Acc Sg -> новый стол
+    новый студент Acc Sg -> нового студента
+    новые студенты Acc Pl -> новых студентов
+    новая книга Ins Sg -> новой книгой
+    моё новое окно Gen Sg -> моего нового окна
+  Pronomen:
+    я Ins -> мной (auch мною)
+    у ___ (он) -> него
+    к ___ (она) -> ней
+    себя Nom -> keine Aufgabe
+  Verben:
+    писать Präsens 2sg -> пишешь
+    написать einfache Zukunft 1pl -> напишем
+    читать analytische Zukunft 1pl -> будем читать
+    читать Vergangenheit fem -> читала
+    идти Vergangenheit masc -> шёл
+    учиться Präsens 1sg -> учусь
+    написать Präsens -> keine Aufgabe
+  Kontext:
+    на столе (Ort) -> Präpositiv
+    на стол (Richtung) -> Akkusativ
+    помогать другу -> Dativ
+    интересоваться музыкой -> Instrumental
+
+14.2 Datenimport
+  - CSV mit Umlauten, Kyrillisch, Akzenten, eingebetteten Kommas.
+  - Fehlende Spalte / fehlerhafte Quellzeile mit Diagnose.
+  - Mehrere gültige Varianten, Homographen, leere Formen.
+  - Plural-only/Singular-only, indeklinable Formen, unvollständiges Paradigma.
+  - Frequenzliste ohne Treffer; unbekannte Ränge bleiben unbekannt.
+  - Reproduzierbare stabile IDs und Daten bei wiederholtem Import.
+  - Keine unzulässigen Formen in generierten Datensätzen.
+  - Stichprobenprüfung an tatsächlichen Quelldaten.
+
+14.3 Generator / Answer Checking
+  - Jede generierte Frage hat nach Normalisierung eine gültige Antwort.
+  - Multiple Choice hat genau eine richtige Option, wenn dieser Modus
+    eine Einzelantwort verspricht; alternative richtige Strings nicht
+    als falsche Optionen anzeigen.
+  - Keine doppelten Choices, keine leeren Strings, keine fehlenden Formen.
+  - Filter werden eingehalten, irrelevante Kombinationen ausgeschlossen.
+  - Große Zahl zufällig generierter Aufgaben (z.B. 1.000 je Generator
+    über mehrere Konfigurationen) gegen die Daten validieren.
+    Das überprüft technische Invarianten, ersetzt aber keine
+    sprachwissenschaftlich geprüften Referenzfälle.
+  - Bei zu kleinem Pool wird sinnvoll beendet/reduziert; keine Endlosschleife.
+  - Input-Vergleich korrekt bei Akzent, Whitespace, case, ё/e nach Einstellung.
+  - Vollständige Wortgruppe mit korrekten Varianten akzeptieren.
+  - Fehlerfeedback liefert korrekte Form und ggf. passende Regel.
+
+14.4 UI-Regression
+  - Home und alle bisherigen URLs weiterhin erreichbar.
+  - Einstellungen bleiben nach Reload und Wiederholen erhalten.
+  - Änderung einzelner Filter funktioniert unabhängig von anderen Übungen.
+  - Finite Runde endet exakt nach eingestellter Aufgabenanzahl.
+  - Endlosmodus läuft über eine endliche Rundengröße hinaus.
+  - Zweimal Enter/klicken zählt nicht doppelt.
+  - Overlay öffnen/schließen/Escape ändert Frage und Score nicht.
+  - Tips toggle: keine Preisgabe der Lösung, keine fehlenden Pflichtmerkmale.
+  - Kleine Viewports, lange Labels, Texteingabe und Tastaturnavigation prüfen.
+  - Ergebnisse nach leeren oder abgebrochenen Sessions korrekt.
+  - Migration gespeicherter Alt-Einstellungen und ungültiger JSON-Werte.
+
+14.5 Build / Deployment
+  - npm run build erfolgreich, TypeScript-Checks sauber.
+  - npm run preview mit generierten Daten funktioniert.
+  - Keine Netzwerkabhängigkeit während des Trainings.
+  - CNAME fällt nicht aus Build-/Deploy-Ausgabe.
+  - SPA-Fallback wird im vorgesehenen Deploy-Ablauf weiter erzeugt.
+  - Deep links zu alten und neuen Übungen werden überprüft.
+  - Datenpaketgröße und Ladezeit nach Import prüfen; lazy loading, falls nötig.
+  - Änderungen nicht ohne ausdrücklichen Auftrag tatsächlich veröffentlichen.
+
+=================================================================
+15. NICHT-ZIELE UND OFFENE ENTSCHEIDUNGEN
+=================================================================
+
+Explizite Nicht-Ziele:
+- kein vollständiger Sprachkurs, keine langen Theorie-Lektionen
+- keine Accounts, Cloud-Datenbank oder Bezahlfunktionen
+- kein künstliches XP-/Level-/Punkte-System
+- keine Duolingo-artigen Streaks oder Benachrichtigungen
+- keine neue UI nur um der Neugestaltung willen
+- keine ungeprüfte Vollabdeckung der gesamten russischen Grammatik
+
+Offene Implementierungsentscheidungen (nach Repo-/Datenprüfung):
+1. Exaktes OpenRussian-Exportschema für Verben und kompatible Quellen.
+2. Lemma-/Frequenz-Matching bei Homographen und flektierten Frequenzlisten.
+3. Welche Formen regelmäßige Endungsaufgaben zuverlässig unterstützen.
+4. Umfang der gemeinsamen Quiz-Engine vs. kleiner gemeinsamer Hooks.
+5. Antwortmodi standardmäßig Multiple Choice oder abhängig von Übungsart.
+6. Verbalaspekt-Korpus: verifizierte feste Beispiele, Datenimport oder
+   Kombination aus beiden.
+7. Welche weiteren grammatischen Themen tatsächlichen Mehrwert bringen.
+8. Prioritäten für individuelle Lernschwächen, sobald reale Daten vorhanden.
+
+Diese Entscheidungen sollen im Arbeitsbericht begründet werden, nicht
+durch stillschweigende Annahmen als bereits vereinbart gelten.
+
+=================================================================
+16. EMPFOHLENER ERSTER KONKRETER ARBEITSAUFTRAG
+=================================================================
+
+Wenn diese Datei direkt einem Coding-Agent gegeben wird, beginne mit:
+
+"Untersuche das vorhandene Repository und die vorhandenen OpenRussian- und
+Frequenzdaten. Verifiziere die Angaben aus APP_OVERVIEW.txt. Erstelle eine
+kurze technische Bestandsaufnahme und implementiere als erste lauffähige
+Phase einen reproduzierbaren Import für häufige Substantive, der
+Wörterbuchformen und Frequenzinformationen bereitstellt. Ergänze einen Modus
+für vollständige Wortformen, ohne den bisherigen Endungstrainer oder das
+Setup zu entfernen. Teste unregelmäßige Formen und Animatheit. Prüfe zugleich,
+welche Verbformdaten verfügbar sind. Gehe nach erfolgreicher Validierung zur
+Konjugationsübung mit Präsens, Vergangenheit und Zukunft über. Nutze den
+vorhandenen Stil und möglichst viel bestehende Session-Logik. Führe erst
+danach die weiteren Phasen aus. Berichte über Tests, Änderungen, offene
+Datenfragen und etwaige Abweichungen vom Plan."
+
+Am Ende jeder Phase sollte das LLM knapp liefern:
+  - Was wurde implementiert?
+  - Welche Dateien/Module wurden geändert?
+  - Welche Datenquellen wurden tatsächlich verwendet?
+  - Welche Tests/Builds wurden erfolgreich ausgeführt?
+  - Welche fachlichen oder technischen Einschränkungen bleiben?
+  - Was ist der nächste konkrete Schritt?
+
+Das zentrale Erfolgskriterium:
+Der Benutzer kann innerhalb weniger Sekunden eine gewünschte grammatische
+Fähigkeit auswählen, mehrfach mit relevanten Wörtern üben, bei Fehlern die
+korrekte Form nachvollziehen und ohne unnötige Navigation das Training auf
+weitere grammatische Themen ausweiten.
+
+=================================================================
+ENDE DER SPEZIFIKATION
+=================================================================

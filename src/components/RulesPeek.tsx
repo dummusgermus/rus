@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { RulesContent } from './RulesContent'
 
 export function RulesPeek() {
   const [open, setOpen] = useState(false)
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setSlot(document.getElementById('topbar-rules-slot'))
+  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -24,19 +30,27 @@ export function RulesPeek() {
     el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
+  const trigger = (
+    <button
+      type="button"
+      className="rules-topbar-btn"
+      onClick={() => setOpen(true)}
+      aria-label="Regeln nachschlagen"
+      title="Regeln"
+    >
+      <svg className="rules-topbar-btn__icon" viewBox="0 0 24 24" aria-hidden>
+        <path
+          fill="currentColor"
+          d="M9 21h6v-1.5H9V21Zm3-19a7 7 0 0 0-4 12.75V17a1.5 1.5 0 0 0 1.5 1.5h5A1.5 1.5 0 0 0 16 17v-2.25A7 7 0 0 0 12 2Zm2.5 11.9-.5.3V17h-4v-2.8l-.5-.3A5.5 5.5 0 1 1 14.5 13.9Z"
+        />
+      </svg>
+      <span className="rules-topbar-btn__label">Regeln</span>
+    </button>
+  )
+
   return (
     <>
-      <button
-        type="button"
-        className="rules-fab"
-        onClick={() => setOpen(true)}
-        aria-label="Regeln nachschlagen"
-      >
-        <span className="rules-fab__icon" aria-hidden>
-          ≡
-        </span>
-        <span className="rules-fab__label">Regeln</span>
-      </button>
+      {slot ? createPortal(trigger, slot) : null}
 
       {open && (
         <div
@@ -71,15 +85,6 @@ export function RulesPeek() {
                 onNavigateSection={scrollToSection}
               />
             </div>
-            <footer className="rules-peek__footer">
-              <button
-                type="button"
-                className="btn btn--primary"
-                onClick={() => setOpen(false)}
-              >
-                Zurück zur Übung
-              </button>
-            </footer>
           </div>
         </div>
       )}

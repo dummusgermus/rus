@@ -1,0 +1,90 @@
+================================================================================
+РУС — App overview for LLMs / developers
+Last updated: 2026-12-17
+Project path: grammar-app/
+Live domain (planned): https://rus.erikmueller.io
+================================================================================
+
+PURPOSE
+-------
+Private web app for learning Russian grammar (cases, declension, conjugation,
+aspect, motion verbs). Prefer verified dictionary forms (OpenRussian) over
+rule-generated answers.
+
+UI: German · Content: Russian · Stack: Vite + React + TypeScript + React Router
+Deploy: `npm run deploy` (gh-pages), CNAME = rus.erikmueller.io
+Asset cache: production Service Worker (`/sw.js`) cache-first for `/assets/*`
+(hashed lexicon chunks survive reloads; new deploy = new hashes → one re-fetch).
+
+
+================================================================================
+ROUTES
+================================================================================
+/                 Home
+/nouns            Noun endings + dictionary full forms
+/adjectives       Adjective endings + dictionary full forms
+/pronouns         Pronoun forms (hand-checked)
+/phrases          Adj+Nomen or Possessiv+Adj+Nomen (dictionary + hand poss.)
+/verbs            Conjugation (OpenRussian)
+/verbs/aspect     Aspect pairs + context sentences (curated)
+/verbs/motion     Motion verbs идти/ходить, ехать/ездить, … (curated)
+/government       Verb government → case
+/cases            Fall finden
+/prepositions     Preposition → case
+/progress         Local weakness / attempt stats
+/rules            Cheatsheet (incl. Aspekt + Bewegung)
+
+
+================================================================================
+SESSION / SETTINGS
+================================================================================
+Setup → play → result. Tips optional (default off).
+Settings key: rus-grammar-settings-v3 (migrates from v2).
+Progress key: rus-grammar-progress-v1 (attempts + skill tags, local only).
+Rules overlay available during drills.
+
+
+================================================================================
+DATA
+================================================================================
+Lexicon (OpenRussian CC BY-SA 4.0 + 10k frequency ranks):
+  src/data/lexicon/{nouns,adjectives,verbs,report}.json
+  ~19k nouns / ~10k adjs / ~14k verbs (all complete paradigms; no import freq cut)
+  UI can still filter by frequencyRank (Top 1k/3k/10k / Alles).
+  No CEFR levels in form CSVs; levels exist only in OpenRussian words DB.
+  Stress: apostrophe → combining acute (кни́га). Rebuild: npm run import:lexicon
+
+Curated:
+  pronouns.ts, government.ts, aspect.ts, motion.ts, possessives.ts
+  contexts.ts, prepositions.ts
+  Small ending pools: nouns.ts, adjectives.ts, endings.ts
+
+
+================================================================================
+KEY MODULES
+================================================================================
+pages/{Ending,Phrase,Pronoun,Verb,Aspect,Motion,Government,Case}Drill.tsx
+pages/ProgressPage.tsx
+utils/{formQuiz,phraseQuiz,verbQuiz,quiz,normalize,progress}.ts
+components/{SetupPanel,RulesPeek,RulesContent}.tsx
+scripts/import-lexicon.py
+
+
+================================================================================
+NPM
+================================================================================
+npm run dev | test | build | import:lexicon | preview | deploy
+
+
+================================================================================
+NOTES
+================================================================================
+- Ending mode can mis-spell irregular stems; prefer fullForm / fullFormType.
+- Aspect/motion use curated contexts, not LLM generation.
+- Progress needs ≥5 attempts per skill tag before listing as weakness.
+- Imperative / numerals / participles not shipped as separate drills yet.
+
+
+================================================================================
+END OF OVERVIEW
+================================================================================

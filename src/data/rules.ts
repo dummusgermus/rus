@@ -192,4 +192,8 @@ export const RULE_TOC = [
   { id: 'prepositions', title: 'Präpositionen' },
   { id: 'nouns', title: 'Substantive' },
   { id: 'adjectives', title: 'Adjektive' },
+  { id: 'verbs', title: 'Verben' },
+  { id: 'aspect', title: 'Aspekt' },
+  { id: 'motion', title: 'Bewegung' },
+  { id: 'pronouns', title: 'Pronomen' },
 ] as const

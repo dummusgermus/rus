@@ -33,6 +33,7 @@ Thumbs.db
 
 # Large source datasets (download separately)
 data/openrussian/*.csv
+!data/openrussian/README.md
 
 # Caches
 .cache/

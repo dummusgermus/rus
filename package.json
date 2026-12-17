@@ -1,5 +1,5 @@
 {
-  "name": "rus-grammar",
+  "name": "rus",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -8,6 +8,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "test": "vitest run",
+    "import:lexicon": "python scripts/import-lexicon.py",
     "predeploy": "npm run build && node scripts/copy-404.mjs",
     "deploy": "gh-pages -d dist"
   },
@@ -22,6 +24,7 @@
     "@vitejs/plugin-react": "^4.7.0",
     "gh-pages": "^6.3.0",
     "typescript": "~5.8.3",
-    "vite": "^6.4.6"
+    "vite": "^6.4.6",
+    "vitest": "^3.2.4"
   }
 }

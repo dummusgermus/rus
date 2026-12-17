@@ -1,0 +1,62 @@
+{
+  "source": "openrussian + frequency-10k",
+  "license": "OpenRussian CC BY-SA 4.0 — attribute OpenRussian.org",
+  "note": "Imports all complete paradigms. frequencyRank from 10k list when available (optional UI filter).",
+  "counts": {
+    "nouns": 19367,
+    "adjectives": 10137,
+    "verbs": 13707
+  },
+  "stats": {
+    "nouns": {
+      "read": 26982,
+      "kept": 19413,
+      "skip_gender": 5304,
+      "skip_incomplete": 1046,
+      "skip_animacy": 921,
+      "skip_indeclinable": 298,
+      "missing_de": 37,
+      "dedup": 18,
+      "unique": 19367,
+      "skip_also_adjective": 28
+    },
+    "adjectives": {
+      "read": 11941,
+      "kept": 10159,
+      "skip_incomplete": 1782,
+      "dedup": 22,
+      "unique": 10137
+    },
+    "verbs": {
+      "read": 14871,
+      "kept": 13753,
+      "skip_incomplete": 550,
+      "skip_aspect": 568,
+      "dedup": 46,
+      "unique": 13707
+    }
+  },
+  "referenceChecks": {
+    "книга_pl_gen": [
+      "кни́г"
+    ],
+    "окно_pl_gen": [
+      "о́кон"
+    ],
+    "друг_pl_gen": [
+      "друзе́й"
+    ],
+    "ребёнок_pl_gen": [
+      "дете́й"
+    ],
+    "писать_sg2": [
+      "пи́шешь"
+    ],
+    "идти_past_m": [
+      "шёл"
+    ],
+    "учиться_sg1": [
+      "учу́сь"
+    ]
+  }
+}

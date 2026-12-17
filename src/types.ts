@@ -64,12 +64,18 @@ export interface CaseSelection {
   number: NumberId
 }
 
+export type AnswerMode = 'ending' | 'fullForm' | 'fullFormType'
+
+export type FreqPoolId = 'top1000' | 'top3000' | 'top10000' | 'all'
+
 /** Preferences remembered between sessions */
 export interface Settings {
   enabledCombos: CaseSelection[]
   enabledCases: CaseId[]
   questionLimit: number | null
   showTips: boolean
+  answerMode: AnswerMode
+  freqPool: FreqPoolId
 }
 
 /** Active round config (from setup panel) */
@@ -78,4 +84,6 @@ export interface SessionConfig {
   enabledCases: CaseId[]
   questionLimit: number | null
   showTips: boolean
+  answerMode: AnswerMode
+  freqPool: FreqPoolId
 }
