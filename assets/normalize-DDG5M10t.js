@@ -1,0 +1,1 @@
+function o(e){return e.replace(/['\u0300\u0301\u0303]/g,"")}function u(e){return e.accented||e.lemma}function t(e,n={}){let r=o(e).trim().replace(/\s+/g," ").toLowerCase();return n.ignoreYo!==!1&&(r=r.replace(/ё/g,"е")),r}function c(e,n,r){const a=t(e,r);return n.some(s=>t(s,r)===a)}export{u as d,c as f,t as n};
